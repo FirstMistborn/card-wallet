@@ -7,6 +7,7 @@ Keep all your loyalty cards in one place. A small web app: no install, no iOS co
 - Quick-pick NZ shops (New World, PAK'nSAVE, Everyday Rewards, Mitre 10, Farmers and more) or any custom shop
 - Scan a card with the live camera, from a photo or screenshot, or type the number
 - Shows a big, scanner-friendly barcode (EAN-13, EAN-8, UPC-A, UPC-E, Code 128, Code 39, ITF, Codabar) or QR code at the checkout, and keeps the screen awake while it's showing
+- Self-check: each barcode is read back by the scanner library when it's shown, with a warning if it doesn't match the card number or the number doesn't fit the barcode type (a likely typo). This catches app-side mistakes; only a real till confirms the shop accepts the card
 - Optional name on card, PIN (hidden until tapped), expiry date and a photo of the front
 - Search, edit, delete with undo, colour per card, most-used cards on top
 - Back up your cards to a file and restore them on a new phone
