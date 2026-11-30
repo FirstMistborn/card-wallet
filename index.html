@@ -55,7 +55,9 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .show canvas,.show img{max-width:100%;height:auto;margin:0 auto}
 #view .pane{height:100%;max-height:none;border-radius:0;padding-top:max(22px,env(safe-area-inset-top))}
 #camon{width:100%}
-#cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000;border-radius:14px;margin-bottom:10px}
+.vf{position:relative;overflow:hidden;border-radius:14px;margin-bottom:10px}
+#cam video{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#000}
+.aim{position:absolute;inset:30% 10%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
 #cam button{width:100%}
 .pic{display:block;width:100%;border-radius:14px;margin-top:14px}.pic[hidden]{display:none}
 .meta{font-size:14px;margin-top:6px;opacity:.9}
@@ -88,7 +90,7 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
   <label for="fnum">Card number</label><input id="fnum" inputmode="text" autocomplete="off" placeholder="Type it, or scan below">
   <label>Scan the barcode</label>
   <button class="pri" id="camon">Scan with camera</button>
-  <div id="cam" hidden><video id="video" playsinline muted autoplay></video><button class="ghost" id="camoff">Stop camera</button></div>
+  <div id="cam" hidden><div class="vf"><video id="video" playsinline muted autoplay></video><div class="aim"></div></div><button class="ghost" id="camoff">Stop camera</button></div>
   <label for="fphoto">Or use a photo or screenshot of it</label>
   <input id="fphoto" type="file" accept="image/*">
   <div class="hint" id="scanmsg">Hold the barcode on the back of the card close to the camera.</div>
@@ -182,13 +184,28 @@ function scanned(r){
   $('ffmt').value=ZX[fm]||'CODE128';
   $('scanmsg').textContent=ZX[fm]?'Got it! Check the number matches your card.':`Got the number, but this card uses a ${fm.replace(/_/g,' ')} code the app can't redraw. It will show as Code 128, which most tills read; if not, they can type the number.`;
 }
+// Frames are grabbed and decoded here rather than with ZXing's video helper, which never read a barcode in testing.
+// Full HD matters: at the default 640px a barcode held at focusing distance is about one pixel per bar.
 $('camon').addEventListener('click',async()=>{
-  $('cam').hidden=false;$('camon').hidden=true;$('scanmsg').textContent='Point the camera at the barcode.';
-  cam=new ZXing.BrowserMultiFormatReader(HINTS);
-  try{await cam.decodeFromConstraints({video:{facingMode:'environment'}},$('video'),r=>{if(r){scanned(r);stopCam()}})}
-  catch(e){stopCam();$('scanmsg').textContent="Couldn't open the camera. Allow camera access for this app, or use a photo instead."}
+  $('cam').hidden=false;$('camon').hidden=true;$('scanmsg').textContent='Fit the barcode inside the box, about 15 to 20 cm from the camera.';
+  let s;
+  try{s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}})}
+  catch(e){stopCam();$('scanmsg').textContent="Couldn't open the camera. Allow camera access for this app, or use a photo instead.";return}
+  if($('cam').hidden){s.getTracks().forEach(t=>t.stop());return}
+  cam=s;
+  const v=$('video'),cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true}),reader=new ZXing.MultiFormatReader(),start=Date.now();
+  v.srcObject=s;v.play();
+  (function grab(){
+    if(cam!==s)return;
+    if(v.videoWidth){
+      cv.width=v.videoWidth;cv.height=v.videoHeight;g.drawImage(v,0,0);
+      try{scanned(reader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))),HINTS));stopCam();return}catch(e){}
+    }
+    if(Date.now()-start>10000)$('scanmsg').textContent="Not reading? Move back a little until the bars look sharp, or use a photo below.";
+    setTimeout(grab,100);
+  })();
 });
-function stopCam(){if(cam){cam.reset();cam=null}$('cam').hidden=true;$('camon').hidden=false}
+function stopCam(){if(cam){cam.getTracks().forEach(t=>t.stop());cam=null;$('video').srcObject=null}$('cam').hidden=true;$('camon').hidden=false}
 $('camoff').addEventListener('click',stopCam);
 $('add').addEventListener('click',()=>openForm());
 

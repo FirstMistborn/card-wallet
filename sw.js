@@ -1,5 +1,5 @@
 // Bump CACHE on every release so phones pick up the new files.
-const CACHE = 'card-wallet-v2';
+const CACHE = 'card-wallet-v3';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png',
   'vendor/JsBarcode.all.min.js', 'vendor/qrcode.min.js', 'vendor/zxing.min.js'];
 const FONTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
